@@ -304,6 +304,13 @@ if grep -q 'FEATURE_RCPM' conf/local.conf; then
 else
    echo "FEATURE_RCPM = \"$FEATURE_RCPM\"" >> conf/local.conf
 fi
+
+if [ "$MACHINE" = "imx8qxpc0mek" ] && ! grep -q 'imx8qxp-mek-rpmsg-wow\.dtb' conf/local.conf; then
+   echo >> conf/local.conf
+   echo "# Deploy the wake-on-WLAN DTB variant (imx8qxp-mek-rpmsg + pcie-wake-gpio)" >> conf/local.conf
+   echo "KERNEL_DEVICETREE:append = \" freescale/imx8qxp-mek-rpmsg-wow.dtb\"" >> conf/local.conf
+fi
+
 # Update bblayers.conf
 . ${WORK_SPACE}/${SCRIPT_FOLDER}/update_bblayers.sh
 
