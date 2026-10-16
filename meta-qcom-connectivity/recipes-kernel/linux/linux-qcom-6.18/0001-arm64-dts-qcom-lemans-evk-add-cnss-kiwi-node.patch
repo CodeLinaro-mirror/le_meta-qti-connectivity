@@ -1,0 +1,58 @@
+From aafe349babf8c937e37a17cbd2a6232e6e42aa54 Mon Sep 17 00:00:00 2001
+From: Dongyuan Li <dongyuan@qti.qualcomm.com>
+Date: Tue, 10 Nov 2026 15:57:19 +0800
+Subject: [PATCH] linux-qcom: add cnss-kiwi node for Hamilton WLAN
+
+Add the qcom,cnss-qca-converged node for the Hamilton (0x1107) WLAN chip
+
+Upstream-Status: Pending
+Change-Id: I5bac2195858f312ca366a5b8670bfc585ef7903e
+Signed-off-by: Dongyuan Li <dongyuan@qti.qualcomm.com>
+---
+ .../dts/qcom/lemans-evk-cnss-hamilton.dtsi    | 21 +++++++++++++++++++
+ arch/arm64/boot/dts/qcom/lemans-evk.dts       |  1 +
+ 2 files changed, 22 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/lemans-evk-cnss-hamilton.dtsi
+
+diff --git a/arch/arm64/boot/dts/qcom/lemans-evk-cnss-hamilton.dtsi b/arch/arm64/boot/dts/qcom/lemans-evk-cnss-hamilton.dtsi
+new file mode 100644
+index 000000000000..829cf5de5369
+--- /dev/null
++++ b/arch/arm64/boot/dts/qcom/lemans-evk-cnss-hamilton.dtsi
+@@ -0,0 +1,21 @@
++// SPDX-License-Identifier: BSD-3-Clause
++/*
++ * Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
++ */
++
++/ {
++	cnss_pcie: qcom,cnss-qca-converged {
++		compatible = "qcom,cnss-qca-converged";
++		qcom,wlan;
++		qcom,converged-dt;
++		qcom,wlan-rc-num = <0>;
++		qcom,wlan-ramdump-dynamic = <0x780000>;
++		qcom,bus-type = <0>;
++		qcom,notify-modem-status;
++
++		chip_cfg@1 {
++			supported-ids = <0x1107>;
++			wlan_vregs;
++		};
++	};
++};
+diff --git a/arch/arm64/boot/dts/qcom/lemans-evk.dts b/arch/arm64/boot/dts/qcom/lemans-evk.dts
+index 4589f76ddc43..8de18a4850b6 100644
+--- a/arch/arm64/boot/dts/qcom/lemans-evk.dts
++++ b/arch/arm64/boot/dts/qcom/lemans-evk.dts
+@@ -12,6 +12,7 @@
+ 
+ #include "lemans.dtsi"
+ #include "lemans-pmics.dtsi"
++#include "lemans-evk-cnss-hamilton.dtsi"
+ 
+ / {
+ 	model = "Qualcomm Technologies, Inc. Lemans EVK";
+-- 
+2.34.1
+

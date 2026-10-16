@@ -1,0 +1,10 @@
+header:
+  version: 14
+
+repos:
+  meta-qcom-connectivity:
+    path: meta-qcom-connectivity
+
+local_conf_header:
+  rm_work_exclude: |
+    RM_WORK_EXCLUDE += "linux-qcom wlan-cnss-core qcacld32-ll-hamilton qca-hamilton-config"

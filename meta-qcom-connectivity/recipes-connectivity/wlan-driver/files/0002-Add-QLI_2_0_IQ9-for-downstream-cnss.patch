@@ -1,0 +1,31 @@
+From fb3a0911f0a73cbe7489f7a9d619cd904bd8c48f Mon Sep 17 00:00:00 2001
+From: Dongyuan Li <dongyuan@qti.qualcomm.com>
+Date: Mon, 9 Nov 2026 11:19:19 +0800
+Subject: [PATCH] wlan-cnss-core: Add QLI_2_0_IQ9 for downstream driver
+ integration
+
+1. By pass reserved mem initiation.
+
+Upstream-Status: Pending
+Change-Id: Iff967b9c02dbe5424d4828d11da0e84a8791914f
+Signed-off-by: Dongyuan Li <dongyuan@qti.qualcomm.com>
+---
+ cnss2/pci.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/cnss2/pci.c b/cnss2/pci.c
+index ec9dfcc..d804228 100644
+--- a/cnss2/pci.c
++++ b/cnss2/pci.c
+@@ -6791,7 +6791,7 @@ static void cnss_pci_wake_gpio_deinit(struct cnss_pci_data *pci_priv)
+ }
+ #endif
+ 
+-#if IS_ENABLED(CONFIG_ARCH_QCOM)
++#if IS_ENABLED(CONFIG_ARCH_QCOM) && !defined(QLI_2_0_IQ9)
+ /**
+  * cnss_pci_of_reserved_mem_device_init() - Assign reserved memory region
+  *                                          to given PCI device
+-- 
+2.34.1
+
