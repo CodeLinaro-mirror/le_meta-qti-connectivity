@@ -1,4 +1,4 @@
-# Congo dependency modules compilation bb file
+# Hamilton dependency modules compilation bb file
 
 inherit module kernel-arch
 
@@ -16,16 +16,14 @@ S = "${WORKDIR}/wlan-cnss-core"
 
 FILES:${PN}     += "${base_libdir}/modules/${KERNEL_VERSION}/extra/wlan_cnss_core_pci.ko"
 
-EXTRA_OEMAKE:append:imx95-19x19-lpddr5-evk = " CONFIG_USE_IMX95_EXT_32K_CLK=y"
-
+#EXTRA_OEMAKE += "CONFIG_CNSS_IO_COHERENCY=y"
 
 do_compile:prepend() {
     mkdir -p ${DEPLOY_DIR_IMAGE}/wlan
-# wlan Congo driver need the two head files
+# wlan hamilton driver need the two head files
     cp ${S}/inc/cnss2.h  ${STAGING_KERNEL_DIR}/include/net/
     cp ${S}/inc/cnss_utils.h ${STAGING_KERNEL_DIR}/include/net/
 # head files at kernel is not updated, copy the latest files to kernel
-    cp ${S}/include/linux/mhi.h ${STAGING_KERNEL_DIR}/include/linux/mhi.h
     cp ${S}/include/linux/ipc_logging.h ${STAGING_KERNEL_DIR}/include/linux/ipc_logging.h
 
     sed -in '/Werror/d' ${S}/Kbuild
