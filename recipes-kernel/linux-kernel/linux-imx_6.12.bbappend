@@ -29,6 +29,7 @@ SRC_URI += " \
 
 SRC_URI:append:imx95-19x19-lpddr5-evk = " \
 	file://${PATCH_FOLDER}/0014-dts-support-HMT-chip-at-i.mx95-board.patch \
+	file://${PATCH_FOLDER}/0015-iommu-domain-for-QCA-HMT-and-ENETC-10G.patch \
 "
 
 do_copy_defconfig:append() {

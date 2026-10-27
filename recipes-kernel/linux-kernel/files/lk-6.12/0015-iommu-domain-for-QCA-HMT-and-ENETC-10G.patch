@@ -1,0 +1,134 @@
+From 4cb85aff1662b69841f405442abb69a1adec027f Mon Sep 17 00:00:00 2001
+From: Dongyuan Li <dongyuan@qti.qualcomm.com>
+Date: Mon, 26 Oct 2026 18:15:02 +0800
+Subject: [PATCH] iommu/arm-smmu-v3: use identity domain for QCA HMT Wi-Fi and
+ ENETC 10G
+
+Put the QCA HMT Wi-Fi (17cb:1107) and the NETC ENETC2 10G port
+(0002:00:10.0) in identity domains. All other groups stay translated.
+
+The Wi-Fi endpoint shares an IOMMU group with its root port, which is
+added first and so decides the group's domain type. The root port
+therefore also requests identity when an HMT device is below it.
+
+ENETC2 is a root complex integrated endpoint with its own group. It is
+selected by devfn, since all ENETC PFs share 1131:e101.
+
+dev_info() messages report each identity request and the final domain.
+
+Upstream-Status: Pending
+Signed-off-by: Dongyuan Li <dongyuan@qti.qualcomm.com>
+---
+ drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c | 70 +++++++++++++++++++++
+ 1 file changed, 70 insertions(+)
+
+diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
+index 39603c3ec376..f7a59dc5dbf0 100644
+--- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
++++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
+@@ -2786,6 +2786,44 @@ static void arm_smmu_attach_commit(struct arm_smmu_attach_state *state)
+ 	master->ats_enabled = state->ats_enabled;
+ }
+ 
++#define IS_QCA_HMT_DEVICE(pdev)	((pdev)->vendor == PCI_VENDOR_ID_QCOM && \
++					 (pdev)->device == 0x1107)
++
++#define IS_NXP_ENETC_10G_DEVICE(pdev)	((pdev)->vendor == PCI_VENDOR_ID_PHILIPS && \
++					 (pdev)->device == 0xe101 && \
++					 (pdev)->devfn == PCI_DEVFN(0x10, 0))
++
++static const char *arm_smmu_identity_quirk_name(struct device *dev)
++{
++	struct pci_dev *pdev;
++
++	if (!dev_is_pci(dev))
++		return NULL;
++
++	pdev = to_pci_dev(dev);
++	if (IS_QCA_HMT_DEVICE(pdev))
++		return "QCA HMT";
++	if (IS_NXP_ENETC_10G_DEVICE(pdev))
++		return "NXP ENETC 10G";
++
++	return NULL;
++}
++
++static void arm_smmu_log_identity_quirk_domain(struct device *dev,
++					       struct iommu_domain *domain)
++{
++	const char *name = arm_smmu_identity_quirk_name(dev);
++
++	if (!name)
++		return;
++
++	dev_info(dev, "arm-smmu-v3: %s attached to %s domain, iommu group %d\n",
++		 name,
++		 domain->type == IOMMU_DOMAIN_IDENTITY ? "identity (bypass)" :
++							  "translated",
++		 dev->iommu_group ? iommu_group_id(dev->iommu_group) : -1);
++}
++
+ static int arm_smmu_attach_dev(struct iommu_domain *domain, struct device *dev)
+ {
+ 	int ret = 0;
+@@ -2803,6 +2841,8 @@ static int arm_smmu_attach_dev(struct iommu_domain *domain, struct device *dev)
+ 	if (!fwspec)
+ 		return -ENOENT;
+ 
++	arm_smmu_log_identity_quirk_domain(dev, domain);
++
+ 	state.master = master = dev_iommu_priv_get(dev);
+ 	smmu = master->smmu;
+ 
+@@ -3054,6 +3094,7 @@ static int arm_smmu_attach_dev_identity(struct iommu_domain *domain,
+ 	struct arm_smmu_ste ste;
+ 	struct arm_smmu_master *master = dev_iommu_priv_get(dev);
+ 
++	arm_smmu_log_identity_quirk_domain(dev, domain);
+ 	arm_smmu_make_bypass_ste(master->smmu, &ste);
+ 	arm_smmu_attach_dev_ste(domain, dev, &ste, STRTAB_STE_1_S1DSS_BYPASS);
+ 	return 0;
+@@ -3496,13 +3537,42 @@ static int arm_smmu_dev_disable_feature(struct device *dev,
+ #define IS_HISI_PTT_DEVICE(pdev)	((pdev)->vendor == PCI_VENDOR_ID_HUAWEI && \
+ 					 (pdev)->device == 0xa12e)
+ 
++static bool arm_smmu_qca_wifi_below(struct pci_dev *bridge)
++{
++	struct pci_dev *wifi = NULL;
++	struct pci_dev *up;
++
++	while ((wifi = pci_get_device(PCI_VENDOR_ID_QCOM, 0x1107, wifi))) {
++		for (up = pci_upstream_bridge(wifi); up;
++		     up = pci_upstream_bridge(up)) {
++			if (up == bridge) {
++				pci_dev_put(wifi);
++				return true;
++			}
++		}
++	}
++
++	return false;
++}
++
+ static int arm_smmu_def_domain_type(struct device *dev)
+ {
+ 	if (dev_is_pci(dev)) {
+ 		struct pci_dev *pdev = to_pci_dev(dev);
++		const char *name = arm_smmu_identity_quirk_name(dev);
+ 
+ 		if (IS_HISI_PTT_DEVICE(pdev))
+ 			return IOMMU_DOMAIN_IDENTITY;
++
++		if (name) {
++			dev_info(dev, "arm-smmu-v3: identity domain requested for %s\n", name);
++			return IOMMU_DOMAIN_IDENTITY;
++		}
++
++		if (pci_is_bridge(pdev) && arm_smmu_qca_wifi_below(pdev)) {
++			dev_info(dev, "arm-smmu-v3: identity domain requested, QCA HMT below this bridge\n");
++			return IOMMU_DOMAIN_IDENTITY;
++		}
+ 	}
+ 
+ 	return 0;
+-- 
