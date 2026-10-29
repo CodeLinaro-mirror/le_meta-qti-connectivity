@@ -1,4 +1,4 @@
-From 44d335eb8023c79c25af9a66a74f5bd3948dd25b Mon Sep 17 00:00:00 2001
+From 05b188fc2350b017d2f0e2836bb0cc56e8accba3 Mon Sep 17 00:00:00 2001
 From: Ming Jiang <quic_mjiang@quicinc.com>
 Date: Wed, 28 Aug 2024 18:31:25 +0800
 Subject: [PATCH] Control WLAN EP power in RC driver
@@ -10,9 +10,9 @@ Signed-off-by: Ming Jiang <quic_mjiang@quicinc.com>
  arch/arm64/boot/dts/freescale/imx8x-mek.dtsi  |   1 +
  drivers/pci/controller/dwc/Makefile           |   2 +-
  drivers/pci/controller/dwc/pci-imx6.c         |  11 +-
- drivers/pci/controller/dwc/pcie-ep-power.c    | 145 ++++++++++++++++++
+ drivers/pci/controller/dwc/pcie-ep-power.c    | 198 ++++++++++++++++++
  drivers/pci/controller/dwc/pcie-ep-power.h    |   7 +
- 7 files changed, 176 insertions(+), 3 deletions(-)
+ 7 files changed, 229 insertions(+), 3 deletions(-)
  create mode 100644 arch/arm64/boot/dts/freescale/imx8qxp-mek-rpmsg-wow.dts
  create mode 100644 drivers/pci/controller/dwc/pcie-ep-power.c
  create mode 100644 drivers/pci/controller/dwc/pcie-ep-power.h
@@ -73,7 +73,7 @@ index bf5c311875a1..586f6fbbdd26 100644
  obj-$(CONFIG_PCI_KEYSTONE) += pci-keystone.o
  obj-$(CONFIG_PCI_LAYERSCAPE) += pci-layerscape.o
 diff --git a/drivers/pci/controller/dwc/pci-imx6.c b/drivers/pci/controller/dwc/pci-imx6.c
-index c87b0392b8d9..375eb1146848 100644
+index c87b0392b8d9..5ee4d046b8c8 100644
 --- a/drivers/pci/controller/dwc/pci-imx6.c
 +++ b/drivers/pci/controller/dwc/pci-imx6.c
 @@ -36,7 +36,7 @@
@@ -93,7 +93,7 @@ index c87b0392b8d9..375eb1146848 100644
 +		gpio_set_value_cansleep(imx6_pcie->reset_gpio,
 +					imx6_pcie->gpio_active_high);
 +
-+	wlan_ep_power_off();
++	wlan_ep_power_off(dev);
  	return 0;
  }
  
@@ -102,7 +102,7 @@ index c87b0392b8d9..375eb1146848 100644
  	if (!(imx6_pcie->drvdata->flags & IMX6_PCIE_FLAG_SUPPORTS_SUSPEND))
  		return 0;
 -
-+	wlan_ep_power_on();
++	wlan_ep_power_on(dev);
  	if (unlikely(imx6_pcie->drvdata->variant == IMX6Q)) {
  		/*
  		 * L2 can exit by 'reset' or Inband beacon (from remote EP)
@@ -118,29 +118,32 @@ index c87b0392b8d9..375eb1146848 100644
  	if (ret)
  		return ret;
  
-+	wlan_ep_power_on();
++	wlan_ep_power_on(dev);
  	if (imx6_pcie->drvdata->mode == DW_PCIE_EP_TYPE) {
  		ret = imx6_add_pcie_ep(imx6_pcie, pdev);
  		if (ret < 0)
 diff --git a/drivers/pci/controller/dwc/pcie-ep-power.c b/drivers/pci/controller/dwc/pcie-ep-power.c
 new file mode 100644
-index 000000000000..a918b58c0816
+index 000000000000..47d0c9b0c0c3
 --- /dev/null
 +++ b/drivers/pci/controller/dwc/pcie-ep-power.c
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,198 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 + */
-+
++#include <linux/platform_device.h>
 +#include <linux/delay.h>
 +#include <linux/gpio.h>
 +#include <linux/kernel.h>
++#include <linux/list.h>
 +#include <linux/of_gpio.h>
 +#include <linux/of_device.h>
 +#include <linux/of_address.h>
++#include <linux/spinlock.h>
 +#include <linux/types.h>
 +#include <linux/interrupt.h>
++#include <linux/dev_printk.h>
 +
 +#define WL_EN_GPIONAME 		"wlan-en-gpio"
 +#define WL_WAKE_GPIONAME	"pcie-wake-gpio"
@@ -151,16 +154,74 @@ index 000000000000..a918b58c0816
 +	WAKE_ON_WIRELESS,
 +} WLAN_SUSPEND_MODE;
 +
++struct ep_power;
++
++struct ep_power_ops {
++	int (*power_on)(struct ep_power *epp);
++	int (*power_off)(struct ep_power *epp);
++};
++
 +struct ep_power {
++	struct list_head list;
 +	struct device *dev;
 +	int wlan_en_gpio;
 +	int pci_wake_gpio;
 +	int pci_wake_irq;
 +	bool power_on;
 +	WLAN_SUSPEND_MODE suspend_mode;
++	const struct ep_power_ops *ops;
 +};
 +
-+struct ep_power *epp;
++static LIST_HEAD(epp_list);
++static DEFINE_SPINLOCK(epp_list_lock);
++
++static struct ep_power *wlan_ep_power_find(struct device *dev)
++{
++	struct ep_power *entry;
++	struct ep_power *found = NULL;
++	unsigned long flags;
++
++	spin_lock_irqsave(&epp_list_lock, flags);
++	list_for_each_entry(entry, &epp_list, list) {
++		if (entry->dev == dev) {
++			found = entry;
++			break;
++		}
++	}
++	spin_unlock_irqrestore(&epp_list_lock, flags);
++	return found;
++}
++
++static int wlan_ep_power_on_gpio(struct ep_power *epp)
++{
++	if (epp->suspend_mode != IDLE_SHUTDOWN)
++		return 0;
++
++	if (!epp->power_on) {
++		gpio_set_value_cansleep(epp->wlan_en_gpio, 1);
++		epp->power_on = true;
++		dev_info(epp->dev, "wlan power on\n");
++	}
++	return 0;
++}
++
++static int wlan_ep_power_off_gpio(struct ep_power *epp)
++{
++	if (epp->suspend_mode != IDLE_SHUTDOWN)
++		return 0;
++
++	if (epp->power_on) {
++		gpio_set_value_cansleep(epp->wlan_en_gpio, 0);
++		epp->power_on = false;
++		dev_info(epp->dev, "wlan power off\n");
++	}
++	return 0;
++}
++
++static const struct ep_power_ops gpio_wlan_ep_power_ops = {
++	.power_on = wlan_ep_power_on_gpio,
++	.power_off = wlan_ep_power_off_gpio,
++};
 +
 +static const char *suspend_mode_str(WLAN_SUSPEND_MODE mode)
 +{
@@ -190,8 +251,10 @@ index 000000000000..a918b58c0816
 +	int ret = 0;
 +	struct device_node *node = dev->of_node;
 +	int pci_wake_gpio;
++	struct ep_power *epp;
++	unsigned long flags;
 +
-+	epp = (struct ep_power *) devm_kzalloc(dev, sizeof(struct ep_power), GFP_KERNEL);
++	epp = devm_kzalloc(dev, sizeof(*epp), GFP_KERNEL);
 +	if (!epp)
 +		return -ENOMEM;
 +
@@ -205,6 +268,7 @@ index 000000000000..a918b58c0816
 +			dev_err(dev, "unable to get wlan en gpio\n");
 +			return ret;
 +		}
++		epp->ops = &gpio_wlan_ep_power_ops;
 +		epp->suspend_mode = IDLE_SHUTDOWN;
 +	}
 +	/*pci_wake_gpio takes priority to determine suspend mode*/
@@ -237,45 +301,34 @@ index 000000000000..a918b58c0816
 +	}
 +
 +	dev_info(dev, "wlan suspend mode %s\n", suspend_mode_str(epp->suspend_mode));
++
++	spin_lock_irqsave(&epp_list_lock, flags);
++	list_add_tail(&epp->list, &epp_list);
++	spin_unlock_irqrestore(&epp_list_lock, flags);
++
 +	return ret;
 +}
 +
-+int wlan_ep_power_on(void)
++int wlan_ep_power_on(struct device *dev)
 +{
-+	int ret = 0;
-+	if (!epp)
-+		return -ENOMEM;
++	struct ep_power *epp = wlan_ep_power_find(dev);
 +
-+	if (epp->suspend_mode != IDLE_SHUTDOWN)
-+		return ret;
-+
-+	if (!epp->power_on) {
-+		gpio_set_value_cansleep(epp->wlan_en_gpio, 1);
-+		epp->power_on = true;
-+		pr_info("%s wlan power on\n", __func__);
-+	}
-+	return ret;
++	if (!epp || !epp->ops || !epp->ops->power_on)
++		return -ENODEV;
++	return epp->ops->power_on(epp);
 +}
 +
-+int wlan_ep_power_off(void)
++int wlan_ep_power_off(struct device *dev)
 +{
-+	int ret = 0;
-+	if (!epp)
-+		return -ENOMEM;
++	struct ep_power *epp = wlan_ep_power_find(dev);
 +
-+	if (epp->suspend_mode != IDLE_SHUTDOWN)
-+		return ret;
-+
-+	if (epp->power_on) {
-+		gpio_set_value_cansleep(epp->wlan_en_gpio, 0);
-+		epp->power_on = false;
-+		pr_info("%s wlan power off\n", __func__);
-+	}
-+	return ret;
++	if (!epp || !epp->ops || !epp->ops->power_off)
++		return -ENODEV;
++	return epp->ops->power_off(epp);
 +}
 diff --git a/drivers/pci/controller/dwc/pcie-ep-power.h b/drivers/pci/controller/dwc/pcie-ep-power.h
 new file mode 100644
-index 000000000000..f47256da2143
+index 000000000000..7cb921d0631a
 --- /dev/null
 +++ b/drivers/pci/controller/dwc/pcie-ep-power.h
 @@ -0,0 +1,7 @@
@@ -284,8 +337,8 @@ index 000000000000..f47256da2143
 + * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
 + */
 +int wlan_ep_power_init(struct device *dev);
-+int wlan_ep_power_on(void);
-+int wlan_ep_power_off(void);
++int wlan_ep_power_on(struct device *dev);
++int wlan_ep_power_off(struct device *dev);
 -- 
 2.34.1
 
