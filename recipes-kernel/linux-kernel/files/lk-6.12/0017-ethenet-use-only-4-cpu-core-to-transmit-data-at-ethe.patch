@@ -1,0 +1,39 @@
+From ebe631bebbbdeb7348dd4d266e5cd2a8c1f7dd90 Mon Sep 17 00:00:00 2001
+From: gongx <gongx@qti.qualcomm.com>
+Date: Fri, 6 Nov 2026 13:31:38 +0800
+Subject: [PATCH] ethenet: use only 4 cpu core to transmit data at ethernet
+
+change ENETC_PF_NUM_RINGS to 4 to support use only 4 cpu core
+to transmit data at ethernet
+
+Upstream-Status: Pending
+Signed-off-by: Xueqiang Gong <gongx@qti.qualcomm.com>
+---
+ drivers/net/ethernet/freescale/enetc/enetc4_pf.c | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/net/ethernet/freescale/enetc/enetc4_pf.c b/drivers/net/ethernet/freescale/enetc/enetc4_pf.c
+index 9af29085220b..94e51d0285c6 100644
+--- a/drivers/net/ethernet/freescale/enetc/enetc4_pf.c
++++ b/drivers/net/ethernet/freescale/enetc/enetc4_pf.c
+@@ -13,7 +13,7 @@
+ 
+ #include "enetc_pf.h"
+ 
+-#define ENETC_SI_MAX_RING_NUM	8
++#define ENETC_SI_MAX_RING_NUM	4
+ 
+ static void enetc4_get_port_caps(struct enetc_pf *pf)
+ {
+@@ -91,6 +91,8 @@ static void enetc4_set_si_msix_num(struct enetc_pf *pf)
+ 
+ 	num_msix = pf->caps.num_msix / total_si +
+ 		   pf->caps.num_msix % total_si - 1;
++	if (num_msix > ENETC_SI_MAX_RING_NUM)
++		num_msix = ENETC_SI_MAX_RING_NUM;
+ 	val = num_msix & 0x3f;
+ 	enetc_port_wr(hw, ENETC4_PSICFGR2(0), val);
+ 
+-- 
+2.34.1
+
