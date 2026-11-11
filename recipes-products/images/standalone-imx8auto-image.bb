@@ -28,6 +28,7 @@ IMAGE_INSTALL += "iptables"
 IMAGE_INSTALL += "firmware-imx-vpu-amphion"
 IMAGE_INSTALL += "perf"
 IMAGE_INSTALL += "sysstat"
+IMAGE_INSTALL += "ethtool"
 
 #Bluetooth software
 SYNERGY_DIR_PRESENT = "${@os.path.exists('${BSPDIR}/sources/bt-proprietary/synergy')}"
