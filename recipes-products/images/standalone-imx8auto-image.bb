@@ -30,28 +30,5 @@ IMAGE_INSTALL += "perf"
 IMAGE_INSTALL += "sysstat"
 IMAGE_INSTALL += "ethtool"
 
-#Bluetooth software
-SYNERGY_DIR_PRESENT = "${@os.path.exists('${BSPDIR}/sources/bt-proprietary/synergy')}"
-IMAGE_INSTALL += "${@bb.utils.contains('SYNERGY_DIR_PRESENT', 'True', 'alsa-lib', '', d)}"
-IMAGE_INSTALL += "${@bb.utils.contains('SYNERGY_DIR_PRESENT', 'True', 'alsa-utils', '', d)}"
-IMAGE_INSTALL += "rfkill"
-
-IMAGE_INSTALL += "bluez5"
-IMAGE_INSTALL += "kernel-module-hci-uart"
-
-#Wlan driver
-IMAGE_INSTALL += "wlan-cnss-core"
-#IMAGE_INSTALL += "qcacld32-ll-rome"
-#IMAGE_INSTALL += "qcacld32-ll-hasting"
-#IMAGE_INSTALL += "${@oe.utils.version_less_or_equal('KERNELVERSION', '5.4', '', 'qcacld32-ll-hsp', d)}"
-IMAGE_INSTALL += "qcacld32-ll-hamilton"
-#IMAGE_INSTALL += "qcacld32-ll-rome-cnss2"
-#IMAGE_INSTALL += "qcacld20-ll-rome"
-#IMAGE_INSTALL += "qcacld20-hl-rome"
-#IMAGE_INSTALL += "qcacld20-hl-tfl"
-
-#Wlan tools
-IMAGE_INSTALL += "wpa-supplicant"
-IMAGE_INSTALL += "wlan-sigmadut"
-IMAGE_INSTALL += "wlan-config"
-IMAGE_INSTALL += "rng-tools"
+# Bluetooth / Wlan packages: see qca-wlan-bt-image.inc
+require recipes-products/images/qca-wlan-bt-image.inc

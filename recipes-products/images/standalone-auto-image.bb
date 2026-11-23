@@ -11,7 +11,7 @@ inherit core-image
 IMAGE_ROOTFS_SIZE ?= "557056"
 IMAGE_ROOTFS_EXTRA_SPACE:append = "${@bb.utils.contains("DISTRO_FEATURES", "systemd", " + 4096", "" ,d)}"
 
-require ${PROJECTID}-image.inc
+require recipes-products/images/qca-wlan-bt-image.inc
 
 #Common Required Tasks Listed
 IMAGE_INSTALL += "iw"

@@ -45,14 +45,14 @@ usage()
     echo
     echo "script usage for QTI Standalone Auto image"
     echo "${SCRIPT_PARAMS} source ${SCRIPT_FILE} [BUILDDIR]"
-    echo "For example: PROJECT=QCA67x7AULE10 source ${SCRIPT_FILE}"
+    echo "For example: PROJECT=QCA67x7AULE20 source ${SCRIPT_FILE}"
     echo
     echo "EULA      :  FSL EULA, default 0 if undefined."
     echo "BUILDDIR  :  the build directory location, 'build' by default."
     echo "MACHINE   :  Supported machines, 'imx8qxpc0mek' by default. reference command \$list_machines"
     echo "PROJECT   :  Supported QTI Standalone SP"
     echo "ADDON     :  Connectivity add-on feature names (separate in space)."
-    echo "QCA67x7AULE10 : QCA67x7AU.LE.1.0 SP"
+    echo "QCA67x7AULE20 : QCA67x7AU.LE.2.0 SP"
 }
 
 execute_command()
@@ -172,10 +172,10 @@ esac
 
 
 case $PROJECT in
-    "QCA67x7AULE10" | "")
+    "QCA67x7AULE20" | "")
         {
             DISTRO=fsl-imx-xwayland
-            export PROJECTID=QCA67x7AULE10
+            export PROJECTID=QCA67x7AULE20
         } ;;
     *)
         {
@@ -207,14 +207,12 @@ do
 done
 
 # Default MACHINE
-if [[ -z "$MACHINE" || $MACHINE == "imx8qxpc0mek" || $MACHINE == "imxauto" ]]; then
-    MACHINE='imx8qxpc0mek'
+if [[ -z "$MACHINE" || $MACHINE == "imx95-19x19-lpddr5-evk" || $MACHINE == "imxauto" ]]; then
+    MACHINE='imx95-19x19-lpddr5-evk'
 elif [ "$MACHINE" == "imx8mqevk" ]; then
     MACHINE='imx8mqevk'
-elif [ "$MACHINE" == "imx95-19x19-lpddr5-evk" ]; then
-    MACHINE='imx95-19x19-lpddr5-evk'
-elif [ "$MACHINE" == "imx8qxpmek" ]; then
-    MACHINE='imx8qxpmek'
+elif [ "$MACHINE" == "imx8qxpc0mek" ]; then
+    MACHINE='imx8qxpc0mek'
 else
     check_machine_valid
     if [ "$?" != "0" ]; then
