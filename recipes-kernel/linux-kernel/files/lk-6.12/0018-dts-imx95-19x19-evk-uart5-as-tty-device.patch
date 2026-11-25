@@ -1,0 +1,27 @@
+From: Feili <feili@qti.qualcomm.com>
+Date: Mon, 24 Nov 2026 09:00:00 +0800
+Subject: [PATCH] dts: configure uart5 as tty device on imx95-19x19-evk
+
+Remove the bluetooth device node from lpuart5 to allow the UART port to be
+used as a standard tty device for Bluetooth HCI communication via hci_uart.
+
+Upstream-Status: Pending
+Signed-off-by: Feili <feili@qti.qualcomm.com>
+---
+ arch/arm64/boot/dts/freescale/imx95-19x19-evk.dts | 4 -----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/freescale/imx95-19x19-evk.dts b/arch/arm64/boot/dts/freescale/imx95-19x19-evk.dts
+index 5f18a89e1053..ab7bd4fdaadf 100644
+--- a/arch/arm64/boot/dts/freescale/imx95-19x19-evk.dts
++++ b/arch/arm64/boot/dts/freescale/imx95-19x19-evk.dts
+@@ -618,9 +618,5 @@ &lpuart5 {
+ 	/* BT */
+ 	pinctrl-names = "default";
+ 	pinctrl-0 = <&pinctrl_uart5>;
+ 	status = "okay";
+-
+-	bluetooth {
+-		compatible = "nxp,88w8987-bt";
+-	};
+ };

@@ -31,6 +31,7 @@ SRC_URI:append:imx95-19x19-lpddr5-evk = " \
 	file://${PATCH_FOLDER}/0014-dts-support-HMT-chip-at-i.mx95-board.patch \
 	file://${PATCH_FOLDER}/0015-iommu-domain-for-QCA-HMT-and-ENETC-10G.patch \
 	file://${PATCH_FOLDER}/0017-ethenet-use-only-4-cpu-core-to-transmit-data-at-ethe.patch \
+	file://${PATCH_FOLDER}/0018-dts-imx95-19x19-evk-uart5-as-tty-device.patch \
 "
 
 do_copy_defconfig:append() {
