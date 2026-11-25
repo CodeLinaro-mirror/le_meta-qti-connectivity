@@ -34,15 +34,27 @@ do_compile:prepend() {
     # Create soft link to the directory above KERNEL_SRC to fix this issue.
     # Need override the parameter M to use qcacld-3.0 relative path.
     # Need use wlan-cnss-core extra symbols when generating module.
-    install -d ${STAGING_KERNEL_DIR}/../${PN}
-    ln -sf ${WORKDIR}/qcacld-3.0 ${STAGING_KERNEL_DIR}/../${PN}/qcacld-3.0
-    ln -sf ${WORKDIR}/qca-wifi-host-cmn ${STAGING_KERNEL_DIR}/../${PN}/qca-wifi-host-cmn
-    ln -sf ${WORKDIR}/fw-api ${STAGING_KERNEL_DIR}/../${PN}/fw-api
-    export M=../${PN}/qcacld-3.0
+    if [ "${MACHINE}" = "imx95-19x19-lpddr5-evk" ]; then
+        install -d ${STAGING_KERNEL_DIR}/../../imx95/${PN}
+        ln -sf ${WORKDIR}/qcacld-3.0 ${STAGING_KERNEL_DIR}/../../imx95/${PN}/qcacld-3.0
+        ln -sf ${WORKDIR}/qca-wifi-host-cmn ${STAGING_KERNEL_DIR}/../../imx95/${PN}/qca-wifi-host-cmn
+        ln -sf ${WORKDIR}/fw-api ${STAGING_KERNEL_DIR}/../../imx95/${PN}/fw-api
+        export M=../../imx95/${PN}/qcacld-3.0
+    else
+        install -d ${STAGING_KERNEL_DIR}/../${PN}
+        ln -sf ${WORKDIR}/qcacld-3.0 ${STAGING_KERNEL_DIR}/../${PN}/qcacld-3.0
+        ln -sf ${WORKDIR}/qca-wifi-host-cmn ${STAGING_KERNEL_DIR}/../${PN}/qca-wifi-host-cmn
+        ln -sf ${WORKDIR}/fw-api ${STAGING_KERNEL_DIR}/../${PN}/fw-api
+        export M=../${PN}/qcacld-3.0
+    fi
 }
 
 do_install () {
-    export M=../${PN}/qcacld-3.0
+    if [ "${MACHINE}" = "imx95-19x19-lpddr5-evk" ]; then
+        export M=../../imx95/${PN}/qcacld-3.0
+    else
+        export M=../${PN}/qcacld-3.0
+    fi
     module_do_install
 }
 
