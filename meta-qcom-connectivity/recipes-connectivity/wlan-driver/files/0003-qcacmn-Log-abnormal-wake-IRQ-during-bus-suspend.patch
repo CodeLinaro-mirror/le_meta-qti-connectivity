@@ -1,0 +1,57 @@
+From 891414c05d038f5df74a1b11ce0e8e35950f9a2d Mon Sep 17 00:00:00 2001
+From: Payal Pani <payapani@qti.qualcomm.com>
+Date: Mon, 02 Nov 2026 14:53:59 +0530
+Subject: [PATCH] qcacmn: log abnormal wake IRQ during bus suspend
+Upstream-Status: Submitted [https://review-android.quicinc.com]
+
+Record the wake IRQ through the kernel wakeup-reason
+API when the WLAN bus is suspended. Detect API
+availability at build time and guard the QDF
+implementation.
+
+CRs-Fixed: 4732859
+Change-Id: Ib0a61286484bf398df6cc7001f9e24b4aa43b532
+Signed-off-by: Xueqiang Gong <gongx@qti.qualcomm.com>
+---
+
+diff --git a/qdf/inc/qdf_platform.h b/qdf/inc/qdf_platform.h
+index af0d99c..84c0c28 100644
+--- a/qdf/inc/qdf_platform.h
++++ b/qdf/inc/qdf_platform.h
+@@ -436,7 +436,7 @@
+  * qdf_log_abnormal_wakeup_reason() - log an abnormal wakeup reason
+  * @irq: wake IRQ number
+  *
+- * Logs the wake IRQ when supported by the underlying kernel.
++ * Logs the wake IRQ when supported by the kernel.
+  */
+ void qdf_log_abnormal_wakeup_reason(int irq);
+ 
+diff --git a/qdf/src/qdf_platform.c b/qdf/src/qdf_platform.c
+index 9b6ddd0..f41e325 100644
+--- a/qdf/src/qdf_platform.c
++++ b/qdf/src/qdf_platform.c
+@@ -20,10 +20,11 @@
+ #include "qdf_module.h"
+ #include "qdf_trace.h"
+ #include "qdf_platform.h"
+-#include <linux/version.h>
+-
+-#if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
++#ifdef __has_include
++#if __has_include(<linux/wakeup_reason.h>)
+ #include <linux/wakeup_reason.h>
++#define QDF_WAKEUP_REASON_SUPPORT
++#endif
+ #endif
+ 
+ /*
+@@ -43,7 +44,7 @@
+ static qdf_recovery_reason_update_callback   update_recovery_reason_cb;
+ static qdf_bus_reg_dump   get_bus_reg_dump;
+ 
+-#if KERNEL_VERSION(5, 4, 0) <= LINUX_VERSION_CODE
++#ifdef QDF_WAKEUP_REASON_SUPPORT
+ void qdf_log_abnormal_wakeup_reason(int irq)
+ {
+ 	log_abnormal_wakeup_reason("wlan_wake_irq %d", irq);

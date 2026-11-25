@@ -4,6 +4,10 @@ inherit qcacld-30-common
 
 WLAN_MODULE_NAME = "wlan-hamilton"
 
+SRC_URI += " \
+    file://0001-qcacmn-Log-abnormal-wake-IRQ-during-bus-suspend.patch;patchdir=../qca-wifi-host-cmn \
+"
+
 PACKAGES =+ "kernel-module-${WLAN_MODULE_NAME}"
 
 DEPENDS += "virtual/kernel wlan-cnss-core"

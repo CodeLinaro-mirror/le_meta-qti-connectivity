@@ -9,6 +9,7 @@ WLAN_MODULE_NAME = "wlan-hamilton"
 
 SRC_URI += " \
     file://0001-qcacld-3.0-Fix-compiling-issue-for-kernel-6.18.21.patch \
+    file://0003-qcacmn-Log-abnormal-wake-IRQ-during-bus-suspend.patch;patchdir=../qca-wifi-host-cmn \
 "
 
 DEPENDS += "wlan-cnss-core"
