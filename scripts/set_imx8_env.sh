@@ -207,12 +207,12 @@ do
 done
 
 # Default MACHINE
-if [[ -z "$MACHINE" || $MACHINE == "imx95-19x19-lpddr5-evk" || $MACHINE == "imxauto" ]]; then
-    MACHINE='imx95-19x19-lpddr5-evk'
+if [[ -z "$MACHINE" || $MACHINE == "imx8qxpc0mek" || $MACHINE == "imxauto" ]]; then
+    MACHINE='imx8qxpc0mek'
 elif [ "$MACHINE" == "imx8mqevk" ]; then
     MACHINE='imx8mqevk'
-elif [ "$MACHINE" == "imx8qxpc0mek" ]; then
-    MACHINE='imx8qxpc0mek'
+elif [ "$MACHINE" == "imx95-19x19-lpddr5-evk" ]; then
+    MACHINE='imx95-19x19-lpddr5-evk'
 else
     check_machine_valid
     if [ "$?" != "0" ]; then
