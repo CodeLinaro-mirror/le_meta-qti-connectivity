@@ -207,12 +207,12 @@ do
 done
 
 # Default MACHINE
-if [[ -z "$MACHINE" || $MACHINE == "imx8qxpc0mek" || $MACHINE == "imxauto" ]]; then
-    MACHINE='imx8qxpc0mek'
+if [[ -z "$MACHINE" || $MACHINE == "imx95-19x19-lpddr5-evk" || $MACHINE == "imxauto" ]]; then
+    MACHINE='imx95-19x19-lpddr5-evk'
 elif [ "$MACHINE" == "imx8mqevk" ]; then
     MACHINE='imx8mqevk'
-elif [ "$MACHINE" == "imx95-19x19-lpddr5-evk" ]; then
-    MACHINE='imx95-19x19-lpddr5-evk'
+elif [ "$MACHINE" == "imx8qxpc0mek" ]; then
+    MACHINE='imx8qxpc0mek'
 else
     check_machine_valid
     if [ "$?" != "0" ]; then
@@ -304,6 +304,21 @@ if grep -q 'FEATURE_RCPM' conf/local.conf; then
 else
    echo "FEATURE_RCPM = \"$FEATURE_RCPM\"" >> conf/local.conf
 fi
+# Shorten kernel shared work directory for imx95-19x19-lpddr5-evk:
+# work-shared/imx95-19x19-lpddr5-evk -> work-shared/imx95
+if [ "$MACHINE" = "imx95-19x19-lpddr5-evk" ]; then
+    if grep -q 'STAGING_KERNEL_DIR' conf/local.conf; then
+        sed -e "s,^STAGING_KERNEL_DIR\\s*=.*,STAGING_KERNEL_DIR = \"\${TMPDIR}/work-shared/imx95/kernel-source\"," -i conf/local.conf
+    else
+        echo "STAGING_KERNEL_DIR = \"\${TMPDIR}/work-shared/imx95/kernel-source\"" >> conf/local.conf
+    fi
+    if grep -q 'STAGING_KERNEL_BUILDDIR' conf/local.conf; then
+        sed -e "s,^STAGING_KERNEL_BUILDDIR\\s*=.*,STAGING_KERNEL_BUILDDIR = \"\${TMPDIR}/work-shared/imx95/kernel-build-artifacts\"," -i conf/local.conf
+    else
+        echo "STAGING_KERNEL_BUILDDIR = \"\${TMPDIR}/work-shared/imx95/kernel-build-artifacts\"" >> conf/local.conf
+    fi
+fi
+
 # Update bblayers.conf
 . ${WORK_SPACE}/${SCRIPT_FOLDER}/update_bblayers.sh
 
