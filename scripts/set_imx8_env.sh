@@ -317,6 +317,11 @@ if [ "$MACHINE" = "imx95-19x19-lpddr5-evk" ]; then
     else
         echo "STAGING_KERNEL_BUILDDIR = \"\${TMPDIR}/work-shared/imx95/kernel-build-artifacts\"" >> conf/local.conf
     fi
+    if grep -q 'MULTIMACH_TARGET_SYS' conf/local.conf; then
+        sed -e "s,^MULTIMACH_TARGET_SYS.*,MULTIMACH_TARGET_SYS:imx95-19x19-lpddr5-evk = \"imx95-poky-linux\"," -i conf/local.conf
+    else
+        echo 'MULTIMACH_TARGET_SYS:imx95-19x19-lpddr5-evk = "imx95-poky-linux"' >> conf/local.conf
+    fi
 fi
 
 # Update bblayers.conf
